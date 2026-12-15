@@ -117,18 +117,44 @@ button{font-family:inherit}
 </head>
 <body>
 
+<style>
+/* 自動で切り替わる版（2026-12） */
+.wait{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center;padding:40px 12px}
+.wait .pulse{width:18px;height:18px;border-radius:50%;background:var(--blue);animation:pl 1.6s ease-in-out infinite}
+@keyframes pl{0%,100%{transform:scale(.7);opacity:.5}50%{transform:scale(1.2);opacity:1}}
+.wait h2{font-size:21px;font-weight:900;line-height:1.5}
+.wait p{font-size:15px;color:var(--sub);line-height:1.7}
+.q.fresh{animation:fresh .45s ease}
+@keyframes fresh{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.pmsg{font-size:15px;line-height:1.6;color:var(--sub);min-height:24px;text-align:center}
+.pmsg.ok{color:var(--ok);font-weight:800}
+.pmsg.err{color:var(--negtxt);font-weight:800}
+.pconn{font-size:12px;color:var(--muted);text-align:center}
+.mini{position:absolute;right:56px;bottom:40px;display:flex;align-items:center;gap:18px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 20px 14px 14px;box-shadow:0 4px 20px rgba(15,23,42,.06)}
+.mini .qr{width:210px;height:210px;flex-shrink:0}
+.mini .qr svg{width:100%;height:100%;display:block}
+.mini p{font-size:22px;font-weight:800;line-height:1.5}
+.mini p small{display:block;font-size:16px;font-weight:600;color:var(--muted)}
+.tools{right:auto;left:50%;transform:translateX(-50%)}
+</style>
+
 <!-- スマホ -->
 <main class="phone" id="phone" hidden>
   <div class="mark">POSSIBILITY <b>DESIGN</b></div>
-  <div class="intro">
-    <h1>吹奏楽の地域展開がもたらすものとは</h1>
-    <p id="lead"></p>
+  <div class="wait" id="wait">
+    <div class="pulse"></div>
+    <h2 id="waitH">先生が質問を出すと、<br>この画面に質問が出ます</h2>
+    <p>このページは開いたままに<br>しておいてください。<br>名前は送られません。</p>
   </div>
-  <div id="qs" style="display:flex;flex-direction:column;gap:16px"></div>
-  <div class="dock"><div class="in">
-    <p class="msg" id="msg"></p>
-    <button class="send" id="send" type="button" disabled>送信する</button>
-  </div></div>
+  <section class="q" id="card" hidden>
+    <p class="no" id="qNo"></p>
+    <h2 id="qAsk"></h2>
+    <p class="hint" id="qHint" hidden>いくつでも選べます</p>
+    <div class="opts" id="opts"></div>
+    <button class="send" id="send" type="button" hidden>送信する</button>
+    <p class="pmsg" id="pmsg"></p>
+  </section>
+  <p class="pconn" id="pconn"></p>
 </main>
 
 <!-- スクリーン -->
@@ -138,18 +164,18 @@ button{font-family:inherit}
     <p class="testtag" id="testTag" hidden>練習用</p>
     <div class="brand mark">POSSIBILITY <b>DESIGN</b></div>
     <div class="main">
-      <p class="eb">みんなの回答</p>
+      <p class="eb" id="sEb">みんなの回答</p>
       <h1 id="sTitle"></h1>
       <div class="bars" id="bars"></div>
-      <p class="empty" id="empty" hidden>まだ回答がありません</p>
+      <p class="empty" id="empty" hidden>回答を待っています…</p>
       <p class="total">回答 <span class="n" id="nAll">0</span>人</p>
-      <button type="button" class="go" id="go">結果を見る ▶<small>クリック、またはスペースキー</small></button>
     </div>
     <div class="side" id="side" hidden>
       <div class="qr" id="qr" aria-label="回答ページのQRコード"></div>
       <p class="how">スマホのカメラで<br>読み取ってください</p>
       <p class="url" id="url"></p>
     </div>
+    <div class="mini" id="mini" hidden><div class="qr" id="qrMini"></div><p>まだの人は<br>こちらから<small>読み込みは1回だけでOK</small></p></div>
     <p class="conn" id="conn"><i></i><span id="connT">接続しています…</span></p>
   </div>
   <div class="tools"><button type="button" id="btnFull">全画面（F）</button><button type="button" id="btnZero">表示をゼロに戻す</button></div>
@@ -159,102 +185,182 @@ button{font-family:inherit}
 (function(){
   var TOPIC = "pd-ogaki-416eef5ec2";
   var BASE = "https://possibility-design.github.io/pd-poll/";
-  var QR = {"main": "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"segno\"><g transform=\"scale(10)\"><path fill=\"#fff\" d=\"M0 0h37v37h-37z\"/><path class=\"qrline\" stroke=\"#0f172a\" d=\"M2 2.5h7m3 0h6m1 0h4m2 0h1m2 0h7m-33 1h1m5 0h1m1 0h2m1 0h2m5 0h1m1 0h5m1 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h7m1 0h1m1 0h3m5 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m3 0h2m1 0h1m4 0h1m3 0h3m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m2 0h2m1 0h2m2 0h2m1 0h2m1 0h1m3 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m4 0h1m3 0h1m2 0h2m1 0h2m1 0h1m1 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-23 1h2m2 0h2m1 0h2m5 0h1m-24 1h3m1 0h2m2 0h1m3 0h1m1 0h4m2 0h1m1 0h1m6 0h2m-32 1h3m4 0h5m4 0h1m2 0h3m1 0h1m2 0h2m1 0h2m1 0h1m-30 1h2m1 0h1m1 0h2m1 0h7m5 0h2m2 0h3m1 0h2m-31 1h3m2 0h4m1 0h2m2 0h1m2 0h2m1 0h2m1 0h1m1 0h1m1 0h1m2 0h1m-30 1h1m1 0h5m1 0h2m5 0h2m2 0h1m1 0h2m1 0h3m1 0h1m-32 1h2m1 0h3m2 0h2m2 0h3m4 0h1m1 0h1m2 0h2m1 0h1m2 0h2m-32 1h5m1 0h2m1 0h1m1 0h1m3 0h2m1 0h2m2 0h1m1 0h1m1 0h1m1 0h1m1 0h1m-31 1h1m1 0h2m3 0h2m1 0h5m2 0h1m2 0h3m1 0h3m3 0h1m-30 1h2m1 0h3m1 0h2m1 0h1m1 0h1m1 0h2m2 0h4m1 0h3m1 0h3m-31 1h1m4 0h1m4 0h2m1 0h1m1 0h1m2 0h1m3 0h3m1 0h1m1 0h2m1 0h2m-33 1h1m2 0h5m3 0h1m3 0h1m1 0h1m2 0h3m2 0h1m1 0h2m1 0h2m-32 1h1m2 0h1m4 0h4m2 0h1m2 0h2m1 0h1m4 0h2m1 0h1m2 0h2m-32 1h2m2 0h3m1 0h1m2 0h1m3 0h2m3 0h2m4 0h1m1 0h4m-33 1h1m1 0h1m1 0h2m2 0h2m1 0h2m1 0h3m1 0h3m2 0h1m2 0h1m2 0h1m2 0h1m-27 1h1m3 0h2m1 0h1m1 0h1m6 0h2m2 0h2m1 0h4m-32 1h2m4 0h4m1 0h1m1 0h2m2 0h1m1 0h1m1 0h4m3 0h1m-30 1h1m4 0h2m1 0h1m2 0h1m1 0h2m2 0h1m1 0h2m1 0h7m2 0h2m-25 1h1m2 0h2m1 0h1m1 0h1m2 0h1m1 0h1m2 0h1m3 0h2m-30 1h7m4 0h1m1 0h1m1 0h3m1 0h1m3 0h2m1 0h1m1 0h1m-29 1h1m5 0h1m1 0h1m2 0h1m1 0h1m4 0h1m1 0h5m3 0h5m-33 1h1m1 0h3m1 0h1m5 0h1m2 0h2m1 0h1m1 0h9m1 0h1m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h1m2 0h4m1 0h1m1 0h2m1 0h2m2 0h1m1 0h1m1 0h2m-33 1h1m1 0h3m1 0h1m1 0h2m2 0h3m6 0h1m1 0h1m2 0h2m1 0h1m-30 1h1m5 0h1m1 0h1m3 0h2m1 0h2m1 0h1m1 0h1m1 0h3m1 0h3m3 0h1m-33 1h7m5 0h2m1 0h1m2 0h4m3 0h2m1 0h1m1 0h1\"/></g></svg>\n", "test": "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"segno\"><g transform=\"scale(10)\"><path fill=\"#fff\" d=\"M0 0h37v37h-37z\"/><path class=\"qrline\" stroke=\"#0f172a\" d=\"M2 2.5h7m2 0h1m1 0h1m2 0h1m1 0h1m1 0h3m2 0h1m2 0h7m-33 1h1m5 0h1m3 0h1m1 0h1m2 0h2m1 0h1m3 0h1m3 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h2m2 0h1m1 0h2m2 0h1m1 0h3m1 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m9 0h1m4 0h2m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h2m4 0h3m1 0h1m2 0h4m1 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m2 0h2m1 0h1m9 0h1m1 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h1m7 0h1m3 0h2m-22 1h1m1 0h5m2 0h2m2 0h2m2 0h1m4 0h3m1 0h5m-31 1h6m2 0h1m3 0h2m2 0h2m1 0h2m2 0h1m2 0h2m1 0h2m1 0h1m-32 1h3m1 0h2m1 0h3m2 0h5m2 0h1m1 0h1m2 0h1m2 0h1m1 0h1m-31 1h1m2 0h1m3 0h1m1 0h1m1 0h1m1 0h1m2 0h3m1 0h5m3 0h3m1 0h1m-31 1h2m2 0h4m2 0h1m1 0h3m2 0h2m1 0h1m1 0h1m2 0h3m-30 1h1m1 0h1m5 0h2m1 0h1m1 0h1m1 0h1m2 0h3m1 0h2m2 0h1m2 0h1m1 0h2m-33 1h3m3 0h2m3 0h1m3 0h4m1 0h2m2 0h4m3 0h1m-30 1h1m2 0h1m1 0h3m5 0h1m3 0h1m1 0h2m2 0h3m1 0h2m-28 1h2m1 0h1m1 0h1m4 0h1m1 0h1m1 0h1m4 0h2m1 0h1m1 0h2m3 0h1m-33 1h1m3 0h2m1 0h4m1 0h3m1 0h1m1 0h2m1 0h1m1 0h1m1 0h3m1 0h2m1 0h1m-33 1h4m1 0h3m1 0h2m1 0h2m1 0h1m2 0h1m1 0h3m2 0h4m1 0h2m-32 1h3m2 0h1m1 0h1m3 0h1m1 0h1m2 0h1m4 0h1m1 0h3m1 0h5m-32 1h2m1 0h2m1 0h3m1 0h2m1 0h2m3 0h3m3 0h2m2 0h2m1 0h1m-32 1h2m2 0h2m3 0h1m2 0h1m2 0h3m1 0h2m1 0h2m1 0h2m5 0h1m-33 1h1m4 0h2m4 0h1m1 0h1m4 0h1m1 0h3m5 0h4m-32 1h1m2 0h3m3 0h3m1 0h2m1 0h1m3 0h2m1 0h1m4 0h3m-31 1h1m4 0h2m1 0h1m4 0h1m3 0h1m2 0h1m1 0h7m2 0h1m-24 1h3m1 0h1m1 0h1m2 0h4m2 0h2m3 0h1m1 0h3m-33 1h7m3 0h2m1 0h3m1 0h1m3 0h4m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m1 0h1m2 0h1m1 0h1m2 0h3m1 0h5m3 0h3m-31 1h1m1 0h3m1 0h1m1 0h2m1 0h1m2 0h1m1 0h1m5 0h1m1 0h6m2 0h1m-33 1h1m1 0h3m1 0h1m1 0h2m5 0h1m2 0h3m1 0h2m1 0h1m2 0h2m1 0h2m-33 1h1m1 0h3m1 0h1m1 0h2m3 0h5m3 0h1m1 0h1m2 0h2m1 0h1m-30 1h1m5 0h1m2 0h3m2 0h2m4 0h3m5 0h1m1 0h1m-31 1h7m1 0h2m1 0h3m1 0h1m1 0h1m2 0h1m1 0h3m2 0h1m3 0h1\"/></g></svg>\n"};
+  var ABLY_KEY = "";   // 空なら ntfy.sh を使う
+  var QR = {"main": "<svg viewBox=\"0 0 370 370\" xmlns=\"http://www.w3.org/2000/svg\" class=\"segno\"><g transform=\"scale(10)\"><path fill=\"#fff\" d=\"M0 0h37v37h-37z\"/><path class=\"qrline\" stroke=\"#0f172a\" d=\"M2 2.5h7m3 0h6m1 0h4m2 0h1m2 0h7m-33 1h1m5 0h1m1 0h2m1 0h2m5 0h1m1 0h5m1 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h7m1 0h1m1 0h3m5 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m3 0h2m1 0h1m4 0h1m3 0h3m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m2 0h2m1 0h2m2 0h2m1 0h2m1 0h1m3 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m4 0h1m3 0h1m2 0h2m1 0h2m1 0h1m1 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-23 1h2m2 0h2m1 0h2m5 0h1m-24 1h3m1 0h2m2 0h1m3 0h1m1 0h4m2 0h1m1 0h1m6 0h2m-32 1h3m4 0h5m4 0h1m2 0h3m1 0h1m2 0h2m1 0h2m1 0h1m-30 1h2m1 0h1m1 0h2m1 0h7m5 0h2m2 0h3m1 0h2m-31 1h3m2 0h4m1 0h2m2 0h1m2 0h2m1 0h2m1 0h1m1 0h1m1 0h1m2 0h1m-30 1h1m1 0h5m1 0h2m5 0h2m2 0h1m1 0h2m1 0h3m1 0h1m-32 1h2m1 0h3m2 0h2m2 0h3m4 0h1m1 0h1m2 0h2m1 0h1m2 0h2m-32 1h5m1 0h2m1 0h1m1 0h1m3 0h2m1 0h2m2 0h1m1 0h1m1 0h1m1 0h1m1 0h1m-31 1h1m1 0h2m3 0h2m1 0h5m2 0h1m2 0h3m1 0h3m3 0h1m-30 1h2m1 0h3m1 0h2m1 0h1m1 0h1m1 0h2m2 0h4m1 0h3m1 0h3m-31 1h1m4 0h1m4 0h2m1 0h1m1 0h1m2 0h1m3 0h3m1 0h1m1 0h2m1 0h2m-33 1h1m2 0h5m3 0h1m3 0h1m1 0h1m2 0h3m2 0h1m1 0h2m1 0h2m-32 1h1m2 0h1m4 0h4m2 0h1m2 0h2m1 0h1m4 0h2m1 0h1m2 0h2m-32 1h2m2 0h3m1 0h1m2 0h1m3 0h2m3 0h2m4 0h1m1 0h4m-33 1h1m1 0h1m1 0h2m2 0h2m1 0h2m1 0h3m1 0h3m2 0h1m2 0h1m2 0h1m2 0h1m-27 1h1m3 0h2m1 0h1m1 0h1m6 0h2m2 0h2m1 0h4m-32 1h2m4 0h4m1 0h1m1 0h2m2 0h1m1 0h1m1 0h4m3 0h1m-30 1h1m4 0h2m1 0h1m2 0h1m1 0h2m2 0h1m1 0h2m1 0h7m2 0h2m-25 1h1m2 0h2m1 0h1m1 0h1m2 0h1m1 0h1m2 0h1m3 0h2m-30 1h7m4 0h1m1 0h1m1 0h3m1 0h1m3 0h2m1 0h1m1 0h1m-29 1h1m5 0h1m1 0h1m2 0h1m1 0h1m4 0h1m1 0h5m3 0h5m-33 1h1m1 0h3m1 0h1m5 0h1m2 0h2m1 0h1m1 0h9m1 0h1m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h1m2 0h4m1 0h1m1 0h2m1 0h2m2 0h1m1 0h1m1 0h2m-33 1h1m1 0h3m1 0h1m1 0h2m2 0h3m6 0h1m1 0h1m2 0h2m1 0h1m-30 1h1m5 0h1m1 0h1m3 0h2m1 0h2m1 0h1m1 0h1m1 0h3m1 0h3m3 0h1m-33 1h7m5 0h2m1 0h1m2 0h4m3 0h2m1 0h1m1 0h1\"/></g></svg>\n", "test": "<svg viewBox=\"0 0 370 370\" xmlns=\"http://www.w3.org/2000/svg\" class=\"segno\"><g transform=\"scale(10)\"><path fill=\"#fff\" d=\"M0 0h37v37h-37z\"/><path class=\"qrline\" stroke=\"#0f172a\" d=\"M2 2.5h7m2 0h1m1 0h1m2 0h1m1 0h1m1 0h3m2 0h1m2 0h7m-33 1h1m5 0h1m3 0h1m1 0h1m2 0h2m1 0h1m3 0h1m3 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h2m2 0h1m1 0h2m2 0h1m1 0h3m1 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m9 0h1m4 0h2m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h2m4 0h3m1 0h1m2 0h4m1 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m2 0h2m1 0h1m9 0h1m1 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h1m7 0h1m3 0h2m-22 1h1m1 0h5m2 0h2m2 0h2m2 0h1m4 0h3m1 0h5m-31 1h6m2 0h1m3 0h2m2 0h2m1 0h2m2 0h1m2 0h2m1 0h2m1 0h1m-32 1h3m1 0h2m1 0h3m2 0h5m2 0h1m1 0h1m2 0h1m2 0h1m1 0h1m-31 1h1m2 0h1m3 0h1m1 0h1m1 0h1m1 0h1m2 0h3m1 0h5m3 0h3m1 0h1m-31 1h2m2 0h4m2 0h1m1 0h3m2 0h2m1 0h1m1 0h1m2 0h3m-30 1h1m1 0h1m5 0h2m1 0h1m1 0h1m1 0h1m2 0h3m1 0h2m2 0h1m2 0h1m1 0h2m-33 1h3m3 0h2m3 0h1m3 0h4m1 0h2m2 0h4m3 0h1m-30 1h1m2 0h1m1 0h3m5 0h1m3 0h1m1 0h2m2 0h3m1 0h2m-28 1h2m1 0h1m1 0h1m4 0h1m1 0h1m1 0h1m4 0h2m1 0h1m1 0h2m3 0h1m-33 1h1m3 0h2m1 0h4m1 0h3m1 0h1m1 0h2m1 0h1m1 0h1m1 0h3m1 0h2m1 0h1m-33 1h4m1 0h3m1 0h2m1 0h2m1 0h1m2 0h1m1 0h3m2 0h4m1 0h2m-32 1h3m2 0h1m1 0h1m3 0h1m1 0h1m2 0h1m4 0h1m1 0h3m1 0h5m-32 1h2m1 0h2m1 0h3m1 0h2m1 0h2m3 0h3m3 0h2m2 0h2m1 0h1m-32 1h2m2 0h2m3 0h1m2 0h1m2 0h3m1 0h2m1 0h2m1 0h2m5 0h1m-33 1h1m4 0h2m4 0h1m1 0h1m4 0h1m1 0h3m5 0h4m-32 1h1m2 0h3m3 0h3m1 0h2m1 0h1m3 0h2m1 0h1m4 0h3m-31 1h1m4 0h2m1 0h1m4 0h1m3 0h1m2 0h1m1 0h7m2 0h1m-24 1h3m1 0h1m1 0h1m2 0h4m2 0h2m3 0h1m1 0h3m-33 1h7m3 0h2m1 0h3m1 0h1m3 0h4m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m1 0h1m2 0h1m1 0h1m2 0h3m1 0h5m3 0h3m-31 1h1m1 0h3m1 0h1m1 0h2m1 0h1m2 0h1m1 0h1m5 0h1m1 0h6m2 0h1m-33 1h1m1 0h3m1 0h1m1 0h2m5 0h1m2 0h3m1 0h2m1 0h1m2 0h2m1 0h2m-33 1h1m1 0h3m1 0h1m1 0h2m3 0h5m3 0h1m1 0h1m2 0h2m1 0h1m-30 1h1m5 0h1m2 0h3m2 0h2m4 0h3m5 0h1m1 0h1m-31 1h7m1 0h2m1 0h3m1 0h1m1 0h1m2 0h1m1 0h3m2 0h1m3 0h1\"/></g></svg>\n"};
   var QS = [{"id": "pn", "short": "ポジティブ／ネガティブ", "qr": true, "ask": "「部活動の地域展開」と聞いて、どう感じますか？", "screen": "部活動の地域展開は・・・", "opts": [{"k": "pos", "t": "ポジティブ", "c": "pos"}, {"k": "neg", "t": "ネガティブ", "c": "neg"}]}, {"id": "fee", "short": "部費", "ask": "中学・高校の部活の部費は、月いくらでしたか？", "screen": "中学・高校の部費は、月いくらでしたか", "opts": [{"k": "u1", "t": "1,000円未満"}, {"k": "1to3", "t": "1,000〜3,000円"}, {"k": "3to5", "t": "3,000〜5,000円"}, {"k": "o5", "t": "5,000円以上"}, {"k": "na", "t": "覚えていない／部活なし"}]}, {"id": "inst", "short": "楽器の持ち主", "ask": "部活で使っていた楽器は、だれのものでしたか？", "screen": "部活で使っていた楽器は、だれのもの？", "opts": [{"k": "school", "t": "学校の楽器"}, {"k": "own", "t": "自分の楽器"}, {"k": "both", "t": "両方"}, {"k": "none", "t": "吹奏楽部ではなかった"}]}, {"id": "cont", "short": "社会人になっても演奏したいか", "ask": "社会人になっても、地域の吹奏楽団で演奏したいですか？", "screen": "社会人になっても、地域の吹奏楽団で演奏したい？", "opts": [{"k": "yes", "t": "ぜひしたい"}, {"k": "maybe", "t": "機会があれば"}, {"k": "dk", "t": "わからない"}, {"k": "no", "t": "しないと思う"}]}, {"id": "job", "short": "やってみたい仕事", "multi": true, "ask": "音楽や楽器の仕事で、やってみたいのは？", "screen": "やってみたい仕事は？（いくつでも）", "opts": [{"k": "repair", "t": "楽器の修理・調整"}, {"k": "sales", "t": "楽器店の販売員・営業"}, {"k": "teach", "t": "吹奏楽の指導者"}, {"k": "play", "t": "演奏する仕事"}, {"k": "other", "t": "ほかの仕事・まだ決めていない"}]}];
   var qs = new URLSearchParams(location.search);
   var test = qs.get("t") === "test";
   var topic = TOPIC + (test ? "-test" : "");
-  var api = "https://ntfy.sh/" + topic;
+  var CH_ANS = topic, CH_NOW = topic + "-now";
   function store(k, v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k, v);}catch(e){ return null; } }
   function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function qById(id){ return QS.filter(function(q){ return q.id === id; })[0]; }
+
+  // ---------- 受け渡し（ntfy.sh か Ably） ----------
+  // sub(ch, onMsg(obj), onState(ok)) / pub(ch, obj) → Promise
+  var net = (function(){
+    if (!ABLY_KEY) {
+      var api = "https://ntfy.sh/";
+      return {
+        pub: function(ch, obj){ return fetch(api + ch, {method:"POST", body:JSON.stringify(obj)}).then(function(r){ if (!r.ok) throw new Error(r.status); }); },
+        sub: function(ch, onMsg, onState){
+          var es = null, seen = {}, badT = null;
+          function open(){
+            if (es) es.close();
+            // この講義（90分）の分だけ。つなぎ直したときも取りこぼさない
+            es = new EventSource(api + ch + "/sse?since=3h");
+            es.onopen = function(){ clearTimeout(badT); badT = null; onState(true); };
+            es.onerror = function(){ if (!badT) badT = setTimeout(function(){ onState(false); }, 4000); };
+            es.onmessage = function(e){
+              var m; try { m = JSON.parse(e.data); } catch(x){ return; }
+              if (!m || m.event !== "message" || seen[m.id]) return; seen[m.id] = 1;
+              var d; try { d = JSON.parse(m.message); } catch(x){ return; }
+              if (d && typeof d === "object") onMsg(d, m.time);
+            };
+          }
+          open();
+          // スマホを閉じて開き直したとき、すぐつなぎ直す
+          document.addEventListener("visibilitychange", function(){ if (!document.hidden && (!es || es.readyState === 2)) open(); });
+        },
+        beat: false
+      };
+    }
+    var rt = null, ready = [], st = [];
+    var s = document.createElement("script");
+    s.src = "https://cdn.ably.com/lib/ably.min-2.js";
+    s.onload = function(){
+      rt = new Ably.Realtime({key: ABLY_KEY, clientId: "a" + Math.random().toString(36).slice(2, 10)});
+      rt.connection.on(function(c){ var ok = c.current === "connected"; st.forEach(function(f){ f(ok); }); });
+      ready.forEach(function(f){ f(); }); ready = [];
+    };
+    s.onerror = function(){ st.forEach(function(f){ f(false); }); };
+    document.head.appendChild(s);
+    function when(f){ if (rt) f(); else ready.push(f); }
+    return {
+      pub: function(ch, obj){ return new Promise(function(res, rej){ when(function(){ rt.channels.get(ch).publish("m", obj).then(res, rej); }); }); },
+      sub: function(ch, onMsg, onState){
+        st.push(onState);
+        when(function(){ rt.channels.get(ch, {params:{rewind:"1"}}).subscribe(function(m){ var d = m.data; if (typeof d === "string") { try { d = JSON.parse(d); } catch(x){ return; } } if (d && typeof d === "object") onMsg(d, Math.floor(m.timestamp / 1000)); }); });
+      },
+      beat: true   // Ably は古いメッセージを長く残さないので、スクリーンが今の質問を出し続ける
+    };
+  })();
 
   // ---------- スマホ ----------
   if (!qs.get("screen")) {
     document.getElementById("phone").hidden = false;
-    document.getElementById("lead").textContent = QS.length + "つの質問に答えて、いちばん下の「送信する」を押してください。結果は、講義の中でスライドといっしょに発表します。名前は送られません。";
     var cid = store("pd-cid");
     if (!cid) { cid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); store("pd-cid", cid); }
-    var akey = "pd-ans-" + topic;
-    var ans = {};
-    try { ans = JSON.parse(store(akey) || "{}") || {}; } catch(e) { ans = {}; }
-    var sentJSON = store(akey + "-sent") || "";
-    var busy = false;
-    var box = document.getElementById("qs"), msg = document.getElementById("msg"), send = document.getElementById("send");
-    QS.forEach(function(q, i){
-      var card = el("section", "q");
-      card.appendChild(el("p", "no", "質問 " + (i + 1)));
-      card.appendChild(el("h2", null, q.ask));
-      if (q.multi) card.appendChild(el("p", "hint", "いくつでも選べます"));
-      var opts = el("div", "opts" + (q.opts.length === 2 ? " two" : "") + (q.multi ? " multi" : ""));
+    var akey = "pd-ans3-" + topic;
+    var ans = {}, sent = {};
+    try { ans = JSON.parse(store(akey) || "{}") || {}; sent = JSON.parse(store(akey + "-sent") || "{}") || {}; } catch(e) { ans = {}; sent = {}; }
+    var cur = null, curT = 0, busy = false;
+    var wait = document.getElementById("wait"), card = document.getElementById("card"), optsBox = document.getElementById("opts");
+    var send = document.getElementById("send"), pmsg = document.getElementById("pmsg"), pconn = document.getElementById("pconn");
+    if (test) document.getElementById("waitH").innerHTML = "【練習用】<br>先生が質問を出すと、<br>この画面に質問が出ます";
+
+    function show(id){
+      var q = qById(id);
+      if (!q || (cur && cur.id === id)) return;
+      cur = q;
+      wait.hidden = true; card.hidden = false;
+      card.classList.remove("fresh"); void card.offsetWidth; card.classList.add("fresh");
+      document.getElementById("qNo").textContent = "質問 " + (QS.indexOf(q) + 1) + " / " + QS.length;
+      document.getElementById("qAsk").textContent = q.ask;
+      document.getElementById("qHint").hidden = !q.multi;
+      send.hidden = !q.multi;
+      optsBox.className = "opts" + (q.opts.length === 2 ? " two" : "") + (q.multi ? " multi" : "");
+      optsBox.textContent = "";
       q.opts.forEach(function(o){
         var b = el("button", "opt" + (o.c ? " " + o.c : ""));
-        b.type = "button"; b.dataset.q = q.id; b.dataset.k = o.k;
+        b.type = "button"; b.dataset.k = o.k;
         b.appendChild(el("span", "dot")); b.appendChild(el("span", null, o.t));
-        b.addEventListener("click", function(){
-          if (q.multi) {
-            var cur = Array.isArray(ans[q.id]) ? ans[q.id].slice() : [];
-            var at = cur.indexOf(o.k); if (at < 0) cur.push(o.k); else cur.splice(at, 1);
-            // 選んだ順ではなく、選択肢の順にそろえる
-            cur = q.opts.map(function(x){ return x.k; }).filter(function(k){ return cur.indexOf(k) >= 0; });
-            if (cur.length) ans[q.id] = cur; else delete ans[q.id];
-          } else ans[q.id] = o.k;
-          store(akey, JSON.stringify(ans)); paint(); });
-        opts.appendChild(b);
+        b.addEventListener("click", function(){ pick(q, o.k); });
+        optsBox.appendChild(b);
       });
-      card.appendChild(opts);
-      box.appendChild(card);
-    });
-    function count(){ var n = 0; QS.forEach(function(q){ if (ans[q.id]) n++; }); return n; }
-    function paint(note, cls){
-      Array.prototype.forEach.call(document.querySelectorAll(".opt"), function(b){
-        var v = ans[b.dataset.q], on = Array.isArray(v) ? v.indexOf(b.dataset.k) >= 0 : v === b.dataset.k; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
-      });
-      var n = count(), changed = JSON.stringify(ans) !== sentJSON;
-      send.disabled = busy || n === 0 || !changed;
-      send.textContent = sentJSON && changed ? "選び直した答えを送信する" : (sentJSON ? "送信しました" : "送信する");
-      var done = sentJSON && !changed;
-      msg.className = "msg" + (cls ? " " + cls : (done ? " ok" : ""));
-      msg.textContent = note || (done ? "✓ 送信しました。結果は講義の中で発表します。" :
-        n + " / " + QS.length + " 問に答えました" + (n > 0 && n < QS.length ? "（答えた分だけ送ることもできます）" : ""));
+      paint();
+      if (navigator.vibrate) try { navigator.vibrate(60); } catch(e){}
     }
-    send.addEventListener("click", function(){
-      if (busy) return;
+    function pick(q, k){
+      if (q.multi) {
+        var c = Array.isArray(ans[q.id]) ? ans[q.id].slice() : [];
+        var at = c.indexOf(k); if (at < 0) c.push(k); else c.splice(at, 1);
+        c = q.opts.map(function(x){ return x.k; }).filter(function(x){ return c.indexOf(x) >= 0; });
+        if (c.length) ans[q.id] = c; else delete ans[q.id];
+        store(akey, JSON.stringify(ans)); paint();
+      } else {
+        ans[q.id] = k; store(akey, JSON.stringify(ans)); paint(); submit(q);   // 1つ選ぶ質問は、押したらすぐ送る
+      }
+    }
+    function paint(note, cls){
+      if (!cur) return;
+      var q = cur, v = ans[q.id];
+      Array.prototype.forEach.call(optsBox.children, function(b){
+        var on = Array.isArray(v) ? v.indexOf(b.dataset.k) >= 0 : v === b.dataset.k;
+        b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      var done = sent[q.id] !== undefined && JSON.stringify(sent[q.id]) === JSON.stringify(v);
+      if (q.multi) {
+        send.disabled = busy || !v || done;
+        send.textContent = done ? "送信しました" : (sent[q.id] !== undefined ? "選び直した答えを送信する" : "送信する");
+      }
+      pmsg.className = "pmsg" + (cls ? " " + cls : (done ? " ok" : ""));
+      pmsg.textContent = note || (done ? "✓ 送信しました（選び直すこともできます）" : (q.multi ? "選んだら「送信する」を押してください" : "1つ選んでください"));
+    }
+    function submit(q){
+      var v = ans[q.id]; if (v === undefined) return;
       busy = true; paint("送っています…");
-      var snap = JSON.stringify(ans);
-      var body = JSON.stringify({v:2, c:cid, a:ans});
       var tries = 0;
       (function go(){
         tries++;
-        fetch(api, {method:"POST", body:body}).then(function(r){
-          if (!r.ok) throw new Error(r.status);
-          busy = false; sentJSON = snap; store(akey + "-sent", snap); paint();
+        net.pub(CH_ANS, {v:3, c:cid, q:q.id, a:v}).then(function(){
+          busy = false; sent[q.id] = v; store(akey + "-sent", JSON.stringify(sent)); if (cur === q) paint();
         }).catch(function(){
-          if (tries < 3) { setTimeout(go, 1500 * tries); return; }
-          busy = false; paint("送れませんでした。電波のよい場所で、もう一度押してください。", "err");
+          // 混み合っているときは、少しずつ間をあけて送り直す
+          if (tries < 6) { setTimeout(go, 1500 * tries); return; }
+          busy = false; if (cur === q) paint("送れませんでした。もう一度選び直してください。", "err");
         });
       })();
-    });
-    paint();
+    }
+    send.addEventListener("click", function(){ if (!busy && cur && cur.multi) submit(cur); });
+    net.sub(CH_NOW, function(d, t){
+      if (d.v !== 3 || typeof d.q !== "string" || typeof d.t !== "number") return;
+      if (d.t < curT) return; curT = d.t;   // いちばん新しい指示に合わせる
+      show(d.q);
+    }, function(ok){ pconn.textContent = ok ? "" : "電波を確認しています…（このままお待ちください）"; });
     return;
   }
 
   // ---------- スクリーン ----------
   var sid = qs.get("screen");
-  var Q = QS.filter(function(q){ return q.id === sid; })[0] || QS[0];
+  var Q = qById(sid) || QS[0];
   document.getElementById("screen").hidden = false;
   document.title = "結果｜" + Q.short;
   var stage = document.getElementById("stage");
   if (test) document.getElementById("testTag").hidden = false;
   document.getElementById("sTitle").textContent = Q.screen || Q.ask;
+  document.getElementById("sEb").textContent = "質問 " + (QS.indexOf(Q) + 1) + "　みんなの回答";
+  var qrNow = QR[test ? "test" : "main"];
   if (Q.qr) {
     stage.classList.add("withqr");
     document.getElementById("side").hidden = false;
-    document.getElementById("qr").innerHTML = QR[test ? "test" : "main"];
+    document.getElementById("qr").innerHTML = qrNow;
     document.getElementById("url").textContent = BASE + (test ? "?t=test" : "");
+  } else {
+    document.getElementById("mini").hidden = false;
+    document.getElementById("qrMini").innerHTML = qrNow;
   }
   if (Q.opts.length === 2) stage.classList.add("two");
   function fit(){ var s = Math.min(innerWidth/1920, innerHeight/1080); stage.style.transform = "translate(-50%,-50%) scale(" + s + ")"; }
   addEventListener("resize", fit); fit();
+
+  // 開いた瞬間に、学生のスマホをこの質問に切り替える
+  var nowMsg = {v:3, q:Q.id, t:Date.now()};
+  function announce(){ net.pub(CH_NOW, nowMsg).catch(function(){ setTimeout(announce, 2000); }); }
+  announce();
+  if (net.beat) setInterval(function(){ if (!document.hidden) { nowMsg.t = Date.now(); announce(); } }, 20000);
+  // あとで別の質問のタブを開いたら、こちらは送り続けない
+  addEventListener("visibilitychange", function(){ if (!document.hidden && net.beat) { nowMsg.t = Date.now(); announce(); } });
 
   var rows = {};
   var bars = document.getElementById("bars");
@@ -267,15 +373,16 @@ button{font-family:inherit}
     rows[o.k] = {r:r, f:f, n:n1, p:n2};
   });
 
-  var cutKey = "pd-cut-" + topic;
+  var cutKey = "pd-cut-" + topic, tallyKey = "pd-tally3-" + topic + "-" + Q.id;
   var cut = Number(store(cutKey) || 0);
-  var seen = {}, latest = {};   // 回答者ごとに、いちばん新しい送信だけを数える
-  var shown = false, lastAll = -1, timer = null;
+  var latest = {};   // 回答者ごとに、いちばん新しい答えだけを数える
+  try { var sv = JSON.parse(store(tallyKey) || "{}"); if (sv && sv.cut === cut) latest = sv.l || {}; } catch(e){}
+  var lastAll = -1, timer = null;
   function render(){
     var cnt = {}, all = 0;
     Q.opts.forEach(function(o){ cnt[o.k] = 0; });
     for (var c in latest) {
-      var a = latest[c].a[Q.id], list = Array.isArray(a) ? a : [a], hit = false, used = {};
+      var a = latest[c].a, list = Array.isArray(a) ? a : [a], hit = false, used = {};
       list.forEach(function(k){ if (typeof k === "string" && Object.prototype.hasOwnProperty.call(cnt, k) && !used[k]) { used[k] = 1; cnt[k]++; hit = true; } });
       if (hit) all++;   // 複数回答でも、1人は1人と数える（割合は「回答した人のうち何%が選んだか」）
     }
@@ -283,53 +390,24 @@ button{font-family:inherit}
     var leads = Q.opts.filter(function(o){ return max > 0 && cnt[o.k] === max; }).length;
     Q.opts.forEach(function(o){
       var x = rows[o.k], pc = all ? Math.round(cnt[o.k] * 100 / all) : 0;
-      if (!counting) { x.n.textContent = shown ? cnt[o.k] : 0; x.p.textContent = (shown ? pc : 0) + "%"; }
-      x.f.style.width = (shown ? pc : 0) + "%";
-      x.target = cnt[o.k]; x.tpc = pc;
-      x.r.classList.toggle("lead", shown && Q.opts.length > 2 && max > 0 && cnt[o.k] === max && leads < Q.opts.length);
+      x.n.textContent = cnt[o.k]; x.p.textContent = pc + "%";
+      x.f.style.width = pc + "%";
+      x.r.classList.toggle("lead", Q.opts.length > 2 && max > 0 && cnt[o.k] === max && leads < Q.opts.length);
     });
     document.getElementById("empty").hidden = all > 0;
     var na = document.getElementById("nAll");
     if (all !== lastAll) { na.textContent = all; na.classList.remove("bump"); void na.offsetWidth; if (lastAll >= 0) na.classList.add("bump"); lastAll = all; }
+    store(tallyKey, JSON.stringify({cut:cut, l:latest}));
   }
-  function later(){ clearTimeout(timer); timer = setTimeout(render, 120); }
-  function take(m){
-    if (!m || m.event !== "message" || seen[m.id]) return;
-    seen[m.id] = 1;
-    if (m.time < cut) return;
-    var d; try { d = JSON.parse(m.message); } catch(e) { return; }
-    if (!d || d.v !== 2 || typeof d.c !== "string" || !d.a || typeof d.a !== "object") return;
-    var c = d.c.slice(0, 40);
-    if (!latest[c] || latest[c].t <= m.time) latest[c] = {t:m.time, a:d.a};
-    later();
-  }
+  function later(){ clearTimeout(timer); timer = setTimeout(render, 150); }
   var conn = document.getElementById("conn"), connT = document.getElementById("connT");
-  function setConn(ok){ conn.className = "conn " + (ok ? "live" : "bad"); connT.textContent = ok ? "回答を受けつけています" : "つなぎ直しています…（そのままお待ちください）"; }
-  // この講義（90分）の回答だけを数える
-  var es = new EventSource(api + "/sse?since=3h");
-  var badT = null;
-  es.onopen = function(){ clearTimeout(badT); badT = null; setConn(true); };
-  es.onerror = function(){ if (!badT) badT = setTimeout(function(){ setConn(false); }, 4000); };
-  es.onmessage = function(e){ try { take(JSON.parse(e.data)); } catch(x){} };
+  net.sub(CH_ANS, function(d, t){
+    if (d.v !== 3 || d.q !== Q.id || typeof d.c !== "string" || d.a == null || t < cut) return;
+    var c = d.c.slice(0, 40);
+    if (!latest[c] || latest[c].t <= t) latest[c] = {t:t, a:d.a};
+    later();
+  }, function(ok){ conn.className = "conn " + (ok ? "live" : "bad"); connT.textContent = ok ? "回答を受けつけています" : "つなぎ直しています…（そのままお待ちください）"; });
   render();
-  // 結果の発表の演出
-  var counting = false;
-  function reveal(){
-    // 棒を1本ずつ少しずらして伸ばし、数字も0から数え上げる
-    Q.opts.forEach(function(o, i){ rows[o.k].f.style.transitionDelay = (i * 0.18) + "s"; });
-    shown = true; counting = true; render();
-    var t0 = performance.now(), dur = 1600 + Q.opts.length * 180;
-    (function step(now){
-      var k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-      Q.opts.forEach(function(o){ var x = rows[o.k]; x.n.textContent = Math.round(x.target * e); x.p.textContent = Math.round(x.tpc * e) + "%"; });
-      if (k < 1) requestAnimationFrame(step);
-      else { counting = false; Q.opts.forEach(function(o){ rows[o.k].f.style.transitionDelay = "0s"; }); render(); }
-    })(t0);
-  }
-  // 「結果を見る」を押した瞬間に、はじめてグラフが動く
-  var go = document.getElementById("go");
-  function press(){ if (shown) return; go.classList.add("gone"); go.blur(); setTimeout(reveal, 250); }
-  go.addEventListener("click", press);
 
   document.getElementById("btnFull").addEventListener("click", function(){
     var d = document.documentElement;
@@ -344,9 +422,7 @@ button{font-family:inherit}
     latest = {}; lastAll = -1; render();
     armed = false; b.textContent = "表示をゼロに戻す";
   });
-  addEventListener("keydown", function(e){
-    if ((e.key === " " || e.key === "Enter" || e.key === "ArrowRight" || e.key === "PageDown") && !shown) { e.preventDefault(); press(); return; }
-    if (e.key === "f" || e.key === "F") document.getElementById("btnFull").click(); });
+  addEventListener("keydown", function(e){ if (e.key === "f" || e.key === "F") document.getElementById("btnFull").click(); });
 })();
 </script>
 </body>
