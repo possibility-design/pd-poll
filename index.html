@@ -229,7 +229,9 @@ button{font-family:inherit}
     var s = document.createElement("script");
     s.src = "ably.min.js?v=3.4.1";   // @ably/pubsub-device 3.4.1 の配布ファイル（Apache-2.0）。リポジトリに同梱
     s.onload = function(){
-      var A = window.AblyPubSub || window.Ably; rt = new A.Realtime({key: ABLY_KEY, clientId: "a" + Math.random().toString(36).slice(2, 10)});
+      // Ably は「月の利用者数」で数えるので、同じ端末はいつも同じIDでつなぐ
+      var id = store("pd-aid"); if (!id) { id = "a" + Math.random().toString(36).slice(2, 12); store("pd-aid", id); }
+      rt = window.AblyPubSub.createClient({key: ABLY_KEY, clientId: id});
       rt.connection.on(function(c){ var ok = c.current === "connected"; st.forEach(function(f){ f(ok); }); });
       ready.forEach(function(f){ f(); }); ready = [];
     };
